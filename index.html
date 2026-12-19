@@ -941,8 +941,13 @@ $('#replay').onclick=()=>{sfx.pop();if(SCENES[mode])playIntro(mode)};
 /* ---------- game engine ---------- */
 function startGame(m){mode=m;titleOn=false;traceCat=null;clearTimeout(idleT);stickersAtStart=S.prog.stickers.length;const k=S.set.intro;if(SCENES[m]&&(k==='always'||(k==='once'&&!seen.has(m))))playIntro(m);else beginGame(m)}
 let gTok=0;
-function beginGame(m){sceneTok++;gTok++;gameBg(m);mode=m;rounds=0;streak=0;miss=0;meter();show('game');$('#lp').hidden=true;if(wantLearn(m))learnPhase();else round()}
-function setSay(html,text,h){voiceHost=h??(mode==='body'?1:rounds%2);$('#host').innerHTML=draw(S.hosts[voiceHost]);$('#host').className=S.hosts[voiceHost].anim;$('#say').innerHTML=html;bump($('#say'),'sayin');const tg=$('#target').firstElementChild;tg&&bump(tg,'tgin');sayText=text;speak(text)}
+function beginGame(m){sceneTok++;gTok++;gameBg(m);mode=m;rounds=0;sayN=0;streak=0;miss=0;meter();show('game');$('#lp').hidden=true;if(wantLearn(m))learnPhase();else round()}
+/* The full instruction is spoken once when a game starts. After that, each turn says only the word that changes (the highlighted word), or nothing.
+   Games whose spoken question IS the game keep saying it every turn. Tapping the host always repeats the full instruction. */
+const SAY_EVERY=new Set(['sound','sounds','sight','spanish','situ','story','days','rstory','learn']);let sayN=0;
+function shortSay(html){const m=String(html).match(/<b[^>]*>(.*?)<\/b>/i);if(!m)return '';const w=m[1].replace(/<[^>]+>/g,'').trim();return w?cap(w)+'!':''}
+function setSay(html,text,h){voiceHost=h??(mode==='body'?1:rounds%2);$('#host').innerHTML=draw(S.hosts[voiceHost]);$('#host').className=S.hosts[voiceHost].anim;$('#say').innerHTML=html;bump($('#say'),'sayin');const tg=$('#target').firstElementChild;tg&&bump(tg,'tgin');sayText=text;
+ sayN++;if(sayN<=1||SAY_EVERY.has(mode)){speak(text);return}const sh=shortSay(html);if(sh)speak(sh)}
 let talkReps=0,talkAt=0;
 $('#talk').onclick=()=>{if(!sayText)return;const now=Date.now();bump($('#host'),'jump');
  /* repeat the instruction at most twice per round, never while already talking; after that he just wiggles */
@@ -1204,7 +1209,7 @@ function learnBody(){
   speak(`${best.endsWith('s')?'These are':'This is'} Zippy's ${best}.`,1,$('#host'),()=>{if(screen!=='game')return;speak(ZLINE[best],0,$('#bodyz'),()=>{if(ready&&screen==='game')learnReady(true)})});armHint(null)};
  armHint(null);
 }
-$('#lp').onclick=()=>{sfx.pop();$('#lp').hidden=true;round()};
+$('#lp').onclick=()=>{sfx.pop();$('#lp').hidden=true;(sayN=0,round)()};
 
 /* ---------- coloring pages ---------- */
 function toColoring(svgStr){
