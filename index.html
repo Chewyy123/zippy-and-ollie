@@ -240,6 +240,7 @@ h1 small{display:block;font-size:.42em;font-weight:600;color:var(--muted)}
 @media (max-height:720px) and (max-aspect-ratio:5/4){.ctrls .pal{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding:8px 6px}.pd{width:44px;flex:none}.ab{padding:8px 14px;min-height:44px}}
 .page{flex:1;min-height:0;min-width:0;width:100%;position:relative;overflow:hidden}.page svg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;border-radius:24px;box-shadow:var(--sh);cursor:pointer}
 .pal{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:640px}
+.pmodes .pm.on{background:#fff3d6}.pmodes .pm{font-size:26px}#page svg.crayon{cursor:crosshair}
 .pd{width:clamp(44px,10vw,50px);aspect-ratio:1;border-radius:50%;background:var(--pc);box-shadow:inset 0 0 0 2px rgba(128,128,128,.55);transition:transform .15s}.pd.on{transform:scale(1.2);box-shadow:inset 0 0 0 2px rgba(0,0,0,.18),0 0 0 4px #fff,0 0 0 7px var(--ink)}
 .abtns{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .ab{background:var(--card);color:var(--ink);border-radius:18px;padding:10px 18px;font-weight:600;min-height:48px;box-shadow:0 4px 0 rgba(0,0,0,.12)}.ab.done{background:#5ccf6b;color:#fff;box-shadow:0 4px 0 #2f9c42}
@@ -1202,8 +1203,8 @@ function toColoring(svgStr){
  return new XMLSerializer().serializeToString(root);
 }
 const PAGES=()=>[{n:'Zippy',a:ZIPPY},{n:'Ollie',a:OLLIE},...BUILTIN.map(x=>({n:x.name,a:x.art})),...VEH.map(x=>({n:x.name,a:x.art}))];
-const PAL=['#f2545b','#ff9f1c','#ffd23f','#5ccf6b','#3fa7f5','#a77bf3','#ff8fc7','#b07a4f','#9aa5b4','#2b2135','#ffffff'];
-const PALN=['red','orange','yellow','green','blue','purple','pink','brown','grey','black','white'];
+const PAL=['#f2545b','#b8232b','#ff9f1c','#ffc7a1','#ffd23f','#b5e655','#5ccf6b','#2f8a3e','#8fd8ff','#3fa7f5','#2c4bb3','#d6c2ff','#a77bf3','#ff8fc7','#e0398a','#e8b98a','#b07a4f','#6b4226','#9aa5b4','#2b2135','#ffffff'];
+const PALN=['red','dark red','orange','peach','yellow','lime green','green','dark green','sky blue','blue','dark blue','lavender','purple','pink','hot pink','tan','brown','dark brown','grey','black','white'];
 const ART_KEY='littleMatches.art';
 const artKey=()=>ART_KEY+'.'+(S.cur||'x');
 const artLoad=()=>{try{return JSON.parse(localStorage.getItem(artKey()))||[]}catch(e){return[]}};
@@ -1219,22 +1220,45 @@ function paintPicker(){
  o.onclick=e=>{const b=e.target.closest('.lc');if(!b)return;sfx.pop();paintPage(pages[+b.dataset.i])};
 }
 function paintPage(p){
- const o=$('#opts');let sel=4,fills=0,said=0;const undo=[];
- setSay('Pick a color, then tap the picture!',`Let's color the ${p.n}! Pick a color, then tap the picture.`);
+ const o=$('#opts');let sel=9,fills=0,said=0,pmode=S.prog.paintMode||'crayon',bsz=1;const undo=[],uid='c'+Date.now().toString(36);
+ const hello=()=>pmode==='crayon'?setSay('Pick a color and color with your finger!',`Let's color the ${p.n}! Pick a color, then color with your finger.`):setSay('Pick a color, then tap the picture!',`Let's color the ${p.n}! Pick a color, then tap the picture.`);hello();
  o.className='art';o.onclick=null;
- o.innerHTML=`<div class="page" id="page">${toColoring(p.a())}</div><div class="ctrls">${palHTML(sel)}<div class="abtns"><button class="ab" id="aUndo">↶ Undo</button><button class="ab" id="aNew">New picture</button><button class="ab done" id="aDone">Done ✓</button></div></div>`;
+ o.innerHTML=`<div class="page" id="page">${toColoring(p.a())}</div><div class="ctrls">${palHTML(sel)}<div class="tools pmodes"><button class="tl pm" data-pm="crayon" aria-label="Color it myself">🖍️</button><button class="tl pm" data-pm="fill" aria-label="Tap to fill">🪣</button><span class="sz">${[0,1,2].map(i=>`<button class="tl szb${i===bsz?' on':''}" data-s="${i}" aria-label="${['Thin','Medium','Thick'][i]} crayon"><i style="width:${8+i*8}px;height:${8+i*8}px"></i></button>`).join('')}</span></div><div class="abtns"><button class="ab" id="aUndo">↶ Undo</button><button class="ab" id="aNew">New picture</button><button class="ab done" id="aDone">Done ✓</button></div></div>`;
  bindPal(o,i=>sel=i);
  const svg=$('#page svg'),pg=$('#page'),fit=()=>{const z=Math.max(120,Math.min(pg.clientWidth-4,pg.clientHeight-4,620));svg.style.width=svg.style.height=z+'px'};fit();pg._fit=fit;try{new ResizeObserver(fit).observe(pg)}catch(e){}
- svg.onclick=e=>{const t=e.target.closest('[data-c],[data-cs]');if(!t)return;const attr=t.hasAttribute('data-cs')?'stroke':'fill';undo.push([t,attr,t.getAttribute(attr)]);t.setAttribute(attr,PAL[sel]);fills++;
-  tone(440+sel*40,.12,0,'triangle',.1);burst(e.clientX,e.clientY,6,[PAL[sel]]);
-  if(fills===6&&!said++){bump($('#host'),'jump');speak(pick(['Ooh, so pretty!','Wow! Beautiful colors!','I love it!']))}};
- $('#aUndo').onclick=()=>{const u=undo.pop();if(u){u[0].setAttribute(u[1],u[2]);fills=Math.max(0,fills-1);sfx.pop()}};
+ /* outlines on top, so crayon never covers the lines */
+ const NS='http://www.w3.org/2000/svg',defs=document.createElementNS(NS,'defs');svg.insertBefore(defs,svg.firstChild);
+ const bg=document.createElementNS(NS,'g');bg.setAttribute('pointer-events','none');defs.after(bg);
+ const lines=document.createElementNS(NS,'g');lines.setAttribute('pointer-events','none');lines.setAttribute('class','lines');
+ const shapes=[...svg.querySelectorAll('circle,ellipse,rect,path,polygon,polyline,line')].filter(e=>!bg.contains(e)&&!defs.contains(e));
+ shapes.forEach(e=>{if(e.hasAttribute('data-cs')||e.nextElementSibling?.hasAttribute?.('data-cs'))return;const par=e.parentNode;let wrap=lines;const chain=[];let q=par;while(q&&q!==svg){chain.unshift(q);q=q.parentNode}
+  chain.forEach(g=>{if(g.getAttribute('transform')){const n=document.createElementNS(NS,'g');n.setAttribute('transform',g.getAttribute('transform'));wrap.append(n);wrap=n}});
+  const c=e.cloneNode(false);c.removeAttribute('data-c');c.removeAttribute('id');if(e.hasAttribute('data-c'))c.setAttribute('fill','none');wrap.append(c)});
+ svg.append(lines);
+ const setMode=m=>{pmode=m;S.prog.paintMode=m;save();o.querySelectorAll('.pm').forEach(b=>b.classList.toggle('on',b.dataset.pm===m));o.querySelector('.sz').style.display=m==='crayon'?'':'none';svg.style.touchAction=m==='crayon'?'none':'';svg.classList.toggle('crayon',m==='crayon')};setMode(pmode);
+ o.querySelector('.pmodes').onclick=e=>{const b=e.target.closest('.pm'),z=e.target.closest('.szb');if(b){sfx.pop();setMode(b.dataset.pm);hello()}if(z){sfx.pop();bsz=+z.dataset.s;o.querySelectorAll('.szb').forEach(x=>x.classList.toggle('on',x===z))}};
+ const cheer=()=>{if(fills>=6&&!said++){bump($('#host'),'jump');speak(pick(['Ooh, so pretty!','Wow! Beautiful colors!','I love it!']))}};
+ svg.onclick=e=>{if(pmode!=='fill')return;const t=e.target.closest('[data-c],[data-cs]');if(!t)return;const attr=t.hasAttribute('data-cs')?'stroke':'fill';undo.push([t,attr,t.getAttribute(attr)]);t.setAttribute(attr,PAL[sel]);fills++;
+  tone(440+sel*20,.12,0,'triangle',.1);burst(e.clientX,e.clientY,6,[PAL[sel]]);cheer()};
+ /* crayon: each stroke stays inside the part it starts in */
+ let cur=null,ncp=0;const W=[2.6,5,9];
+ const local=(el,x,y)=>{const m=el.getScreenCTM();if(!m)return null;const pt=new DOMPoint(x,y).matrixTransform(m.inverse());return[Math.round(pt.x*10)/10,Math.round(pt.y*10)/10]};
+ svg.addEventListener('pointerdown',e=>{if(pmode!=='crayon'||lock)return;e.preventDefault();try{svg.setPointerCapture(e.pointerId)}catch(_){}
+  const hit=document.elementFromPoint(e.clientX,e.clientY),reg=hit&&hit.closest&&hit.closest('[data-c]');const g=document.createElementNS(NS,'g'),path=document.createElementNS(NS,'path');
+  let ref;if(reg&&svg.contains(reg)){const cp=document.createElementNS(NS,'clipPath'),id=uid+'_'+(ncp++);cp.setAttribute('id',id);const sh=reg.cloneNode(false);['data-c','id','fill','stroke','transform'].forEach(a=>sh.removeAttribute(a));cp.append(sh);defs.append(cp);
+   if(reg.getAttribute('transform'))g.setAttribute('transform',reg.getAttribute('transform'));g.setAttribute('clip-path',`url(#${id})`);let at=reg;while(at.nextSibling&&at.nextSibling._reg===reg)at=at.nextSibling;g._reg=reg;at.after(g);ref=reg}else{bg.append(g);ref=bg}
+  g.setAttribute('pointer-events','none');path.setAttribute('fill','none');path.setAttribute('stroke',PAL[sel]);path.setAttribute('stroke-width',W[bsz]);path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');g.append(path);
+  const p0=local(ref===bg?svg:reg,e.clientX,e.clientY)||[0,0];cur={g,path,ref:ref===bg?svg:reg,d:`M${p0[0]} ${p0[1]}l0 0`,last:p0};path.setAttribute('d',cur.d);tone(500+sel*15,.05,0,'sine',.06)});
+ svg.addEventListener('pointermove',e=>{if(!cur)return;const ev=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const v of (ev.length?ev:[e])){const q=local(cur.ref,v.clientX,v.clientY);if(!q)continue;if(Math.hypot(q[0]-cur.last[0],q[1]-cur.last[1])<.7)continue;cur.d+=`L${q[0]} ${q[1]}`;cur.last=q}cur.path.setAttribute('d',cur.d)});
+ const endStroke=()=>{if(!cur)return;undo.push(['stroke',cur.g]);fills++;cur=null;cheer()};
+ svg.addEventListener('pointerup',endStroke);svg.addEventListener('pointercancel',endStroke);svg.addEventListener('lostpointercapture',endStroke);
+ $('#aUndo').onclick=()=>{const u=undo.pop();if(u){if(u[0]==='stroke')u[1].remove();else u[0].setAttribute(u[1],u[2]);fills=Math.max(0,fills-1);sfx.pop()}};
  $('#aNew').onclick=()=>{sfx.pop();paintPicker()};
- $('#aDone').onclick=()=>{if(!fills){sfx.boop();speak('Tap the picture to add some colors first!');return}
-  artSave({t:'svg',d:svg.outerHTML,n:p.n,ts:Date.now()});burstEl(svg,14);win(`Beautiful! I put your ${p.n} in your art gallery.`,2800)};
+ $('#aDone').onclick=()=>{if(!fills){sfx.boop();speak(pmode==='crayon'?'Color the picture with your finger first!':'Tap the picture to add some colors first!');return}
+  const sv=svg.cloneNode(true);sv.removeAttribute('style');sv.removeAttribute('class');artSave({t:'svg',d:sv.outerHTML,n:p.n,ts:Date.now()});burstEl(svg,14);win(`Beautiful! I put your ${p.n} in your art gallery.`,2800)};
 }
 function doodle(){
- const o=$('#opts');let sel=4,size=1,mode='pen',hue=0,strokes=0,stamp=0;const hist=[];
+ const o=$('#opts');let sel=9,size=1,mode='pen',hue=0,strokes=0,stamp=0;const hist=[];
  setSay('Draw anything you like!','Draw anything you like! Use your finger.');$('#target').innerHTML='';
  const STAMPS=[...BUILTIN.slice(0,8),{art:ZIPPY},{art:OLLIE},{art:()=>shapeSVG('star','#ffd23f')},{art:()=>shapeSVG('heart','#ff8fc7')}];
  o.className='art';o.onclick=null;
