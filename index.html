@@ -277,6 +277,7 @@ h1 small{display:block;font-size:.42em;font-weight:600;color:var(--muted)}
 #lp[hidden]{display:none}
 #tracebox{position:relative;background:var(--card);border-radius:28px;box-shadow:var(--sh);touch-action:none}
 #tracebox canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#tdone{position:absolute;right:10px;top:10px;background:#23863a;color:#fff;border-radius:20px;padding:8px 18px;font-weight:700;min-height:48px;z-index:2;box-shadow:0 4px 0 #17602a}#tdone[hidden]{display:none}
 #tclear{position:absolute;right:10px;bottom:10px;background:var(--soft);border-radius:20px;padding:8px 16px;font-weight:600;min-height:44px;z-index:2}
 .write{stroke-dasharray:420;stroke-dashoffset:420;animation:wr 2.2s ease forwards}@keyframes wr{to{stroke-dashoffset:0}}
 #meter{display:flex;gap:4px}#meter i{width:18px;height:18px;clip-path:polygon(50% 0,62% 35%,99% 36%,69% 58%,80% 95%,50% 73%,20% 95%,31% 58%,1% 36%,38% 35%);background:rgba(128,128,128,.35);transition:background .3s}#meter i.on{background:#ffc21a;animation:mst .5s cubic-bezier(.3,1.8,.5,1)}@keyframes mst{from{transform:scale(1.8)}}
@@ -709,8 +710,9 @@ function feelFace(k){
  if(k==='silly')f+=eye(36,44,6)+L('M57 45q7-6 14 0')+L('M32 60q18 14 36 0')+`<path d="M44 64q6 16 13 1z" fill="#ff7b9c" stroke="${DARK}" stroke-width="2" stroke-linejoin="round"/>`;
  return SV(f);
 }
-const ZPARTS={eyes:[[41,40],[59,40]],nose:[[50,49]],mouth:[[50,58]],ears:[[21,40],[79,40]],hands:[[13,54],[87,54]],feet:[[41,96],[59,96]],tummy:[[50,87]],tail:[[91,62]]};
-const ZLINE={eyes:'I see you!',ears:'I can hear you!',nose:'Boop! Hee hee!',mouth:'Yum yum!',hands:'High five!',feet:'Stomp stomp!',tummy:'Hee hee, that tickles!',tail:'Wiggle wiggle!'};
+const ZPARTS={eyes:[[41,40],[59,40]],nose:[[50,49]],mouth:[[50,58]],ears:[[21,40],[79,40]],hands:[[13,54],[87,54]],feet:[[41,96],[59,96]],tummy:[[50,87]],tail:[[91,62]],hair:[[50,9]],arms:[[24,69],[76,69]],cheeks:[[32,53],[68,53]],eyebrows:[[40,27],[60,23]]};
+const ZLINE={eyes:'I see you!',ears:'I can hear you!',nose:'Boop! Hee hee!',mouth:'Yum yum!',hands:'High five!',feet:'Stomp stomp!',tummy:'Hee hee, that tickles!',tail:'Wiggle wiggle!',hair:'My silly hair!',arms:'Big strong arms!',cheeks:'Rosy cheeks!',eyebrows:'Eyebrows up! Eyebrows down!'};
+let bodyBag=[],bodyLast='';
 function spark(svg,k,cls='sp',pts){(pts||ZPARTS[k]).forEach(([x,y])=>{const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r',k==='tummy'?13:9);c.setAttribute('class',cls);svg.append(c);setTimeout(()=>c.remove(),1400)})}
 const NUMW2=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty'];
 const SHAPES=['circle','square','triangle','star','heart','diamond','oval','rectangle'];
@@ -759,6 +761,14 @@ const title=()=>`${S.hosts[0].name} & ${S.hosts[1].name}`;
 
 /* ---------- sound & voice ---------- */
 let ac;
+/* iPhone/iPad: play sounds even when the silent switch is on (like a music app), and wake audio on first touch */
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+let audUnlocked=false;const silentEl=(()=>{try{const a=new Audio('data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==');a.loop=true;a.setAttribute('playsinline','');a.volume=.01;return a}catch(e){return null}})();
+function unlockAudio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume()}catch(e){}
+ if(!audUnlocked&&silentEl){const p=silentEl.play();if(p&&p.then)p.then(()=>{audUnlocked=true}).catch(()=>{})}
+ try{if(ac&&!ac._primed){const b=ac.createBuffer(1,1,22050),s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(0);ac._primed=1}}catch(e){}}
+['touchend','click','pointerdown','keydown'].forEach(t=>document.addEventListener(t,unlockAudio,{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{if(document.hidden){try{silentEl&&silentEl.pause();audUnlocked=false}catch(e){}}});
 function tone(f,d,w=0,type='triangle',vol=.16){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const t=ac.currentTime+w,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.05)}catch(e){}}
 const sfx={pop:()=>tone(660,.14),flip:()=>tone(880,.08,0,'triangle',.1),yay:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.28,i*.09)),boop:()=>{tone(330,.18,0,'sine',.13);tone(262,.25,.12,'sine',.13)}};
 let voiceHost=0;
@@ -811,7 +821,7 @@ function speak(t,h=voiceHost,el=(screen==='game'?$('#host'):null),onDone){
   st=setTimeout(()=>{if(!started){ls.start();tm=setTimeout(fin,ls.total)}},900);
  }catch(e){ls.start();tm=setTimeout(fin,ls.total)}
 }
-const praise=x=>`${pick(HL('cheer'))}${S.set.kid&&Math.random()<.5?' Good job, '+S.set.kid+'!':''} ${x}`;
+const praise=x=>{const r=Math.random();return r<.45?x:`${pick(HL('cheer'))}${S.set.kid&&r>.85?' Good job, '+S.set.kid+'!':''} ${x}`};
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
 function confetti(){if(RM.matches)return;const cs=Object.values(COLORS);for(let i=0;i<36;i++){const s=document.createElement('i');s.className='cf';s.style.cssText=`left:${Math.random()*100}vw;background:${pick(cs)};animation-duration:${1.3+Math.random()}s;animation-delay:${Math.random()*.2}s`;document.body.append(s);setTimeout(()=>s.remove(),2700)}}
 const bump=(el,cls)=>{if(!el)return;el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls)};
@@ -900,8 +910,8 @@ function greet(){
 }
 function welcomeBack(){
  const n=S.prog.stickers.length,newS=n>stickersAtStart;
- if(newS){act(hA(),'cheer',2500);say2([0,`Woo-hoo! You have ${n} sticker${n===1?'':'s'} now!`],[1,'Pick another game, if you like.'])}
- else{const i=Math.random()<.5?0:1;act(i?hB():hA(),i?'wave':'cheer',2000);speak(i?pick(['Well done. What shall we play next?','That was fun. Pick another game.']):pick(['That was fun! Pick another game!','Woo-hoo! What\'s next?','You are doing great!']),i,i?hB():hA())}
+ if(newS){act(hA(),'cheer',2500);speak(`Woo-hoo! You have ${n} sticker${n===1?'':'s'} now!`,0,hA())}
+ else{const i=Math.random()<.5?0:1;act(i?hB():hA(),i?'wave':'cheer',2000)}
 }
 function wake(){
  if(!sleeping)return false;sleeping=false;hA().classList.remove('sleepy');hB().classList.remove('sleepy');$('#zzz').hidden=true;
@@ -1037,7 +1047,7 @@ function showReward(r,next){
  sfx.yay();confetti();setTimeout(confetti,700);
  let closed=false;const tk=gTok,close=()=>{if(closed)return;closed=true;box.hidden=true;try{speechSynthesis.cancel()}catch(e){}if(rewardQ.length){showReward(rewardQ.shift(),next);return}if(screen==='game'&&tk===gTok)next()};
  $('#rwOk').onclick=()=>{sfx.pop();close()};
- speak(r.say?'Woo-hoo! '+r.say:r.again?`Woo-hoo! Another sticker! The ${r.name}!`:`Woo-hoo! You earned a sticker! It's the ${r.name}!`,0,$('#rwZ'),()=>speak(r.trophy?'A trophy! Hoo, how wonderful.':r.wear?'Very stylish.':'Put it in your sticker book. Well done.',1,$('#rwO'),()=>setTimeout(close,1200)));
+ speak(r.say?'Woo-hoo! '+r.say:r.again?`Woo-hoo! Another sticker! The ${r.name}!`:`Woo-hoo! You earned a sticker! It's the ${r.name}!`,0,$('#rwZ'),()=>setTimeout(close,1500));
 }
 let bookTab='st';
 function renderBook(){
@@ -1079,7 +1089,9 @@ function round(){
  armHint(hint);
 }
 function bodyRound(){
- const keys=Object.keys(ZPARTS),pool2=keys.slice(0,S.set.auto?{2:4,3:6,4:8}[Math.min(lv(),4)]:8),ans=pick(pool2),pl=ans.endsWith('s');
+ const keys=Object.keys(ZPARTS),pool2=keys.slice(0,S.set.auto?{2:6,3:8,4:10,5:12}[Math.min(lv(),5)]||6:12);bodyBag=bodyBag.filter(k=>pool2.includes(k));
+ if(!bodyBag.length){bodyBag=shuffle(pool2.slice());if(bodyBag[0]===bodyLast)bodyBag.push(bodyBag.shift())}
+ const ans=bodyBag.shift(),pl=ans.endsWith('s');bodyLast=ans;
  $('#target').innerHTML=`<div id="bodyz">${ZIPPY()}</div>`;
  setSay(`Touch Zippy's <b style="background:var(--sun)">${ans}</b>!`,`Touch Zippy's ${ans}!`);
  const svg=$('#bodyz svg');
@@ -1212,7 +1224,7 @@ function artSave(item){let a=artLoad();a.unshift(item);a=a.slice(0,30);for(let i
 function burst(x,y,n=9,colors){if(RM.matches)return;for(let i=0;i<n;i++){const s=document.createElement('i'),a=i/n*Math.PI*2+Math.random()*.5,d=50+Math.random()*50;s.className='bst';s.style.cssText=`left:${x}px;top:${y}px;--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d}px;background:${colors?pick(colors):pick(['#ffd23f','#ff9f1c','#ff8fc7','#3fa7f5','#5ccf6b'])}`;document.body.append(s);setTimeout(()=>s.remove(),750)}}
 const burstEl=(el,n,c)=>{if(!el)return;const r=el.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,n,c)};
 function palHTML(sel){return `<div class="pal">${PAL.map((c,i)=>`<button class="pd${i===sel?' on':''}" data-p="${i}" style="--pc:${c}" aria-label="${PALN[i]}"></button>`).join('')}</div>`}
-function bindPal(root,onPick){root.querySelector('.pal').onclick=e=>{const d=e.target.closest('.pd');if(!d)return;root.querySelectorAll('.pd').forEach(x=>x.classList.remove('on'));d.classList.add('on');sfx.pop();onPick(+d.dataset.p);speak(PALN[+d.dataset.p],voiceHost)}}
+function bindPal(root,onPick){root.querySelector('.pal').onclick=e=>{const d=e.target.closest('.pd');if(!d)return;root.querySelectorAll('.pd').forEach(x=>x.classList.remove('on'));d.classList.add('on');sfx.pop();onPick(+d.dataset.p)}}
 function paintPicker(){
  const o=$('#opts'),pages=PAGES();clearTimeout(hintT);
  setSay('Pick a picture to color!','Pick a picture to color!');$('#target').innerHTML='';
@@ -1229,12 +1241,6 @@ function paintPage(p){
  /* outlines on top, so crayon never covers the lines */
  const NS='http://www.w3.org/2000/svg',defs=document.createElementNS(NS,'defs');svg.insertBefore(defs,svg.firstChild);
  const bg=document.createElementNS(NS,'g');bg.setAttribute('pointer-events','none');defs.after(bg);
- const lines=document.createElementNS(NS,'g');lines.setAttribute('pointer-events','none');lines.setAttribute('class','lines');
- const shapes=[...svg.querySelectorAll('circle,ellipse,rect,path,polygon,polyline,line')].filter(e=>!bg.contains(e)&&!defs.contains(e));
- shapes.forEach(e=>{if(e.hasAttribute('data-cs')||e.nextElementSibling?.hasAttribute?.('data-cs'))return;const par=e.parentNode;let wrap=lines;const chain=[];let q=par;while(q&&q!==svg){chain.unshift(q);q=q.parentNode}
-  chain.forEach(g=>{if(g.getAttribute('transform')){const n=document.createElementNS(NS,'g');n.setAttribute('transform',g.getAttribute('transform'));wrap.append(n);wrap=n}});
-  const c=e.cloneNode(false);c.removeAttribute('data-c');c.removeAttribute('id');if(e.hasAttribute('data-c'))c.setAttribute('fill','none');wrap.append(c)});
- svg.append(lines);
  const setMode=m=>{pmode=m;S.prog.paintMode=m;save();o.querySelectorAll('.pm').forEach(b=>b.classList.toggle('on',b.dataset.pm===m));o.querySelector('.sz').style.display=m==='crayon'?'':'none';svg.style.touchAction=m==='crayon'?'none':'';svg.classList.toggle('crayon',m==='crayon')};setMode(pmode);
  o.querySelector('.pmodes').onclick=e=>{const b=e.target.closest('.pm'),z=e.target.closest('.szb');if(b){sfx.pop();setMode(b.dataset.pm);hello()}if(z){sfx.pop();bsz=+z.dataset.s;o.querySelectorAll('.szb').forEach(x=>x.classList.toggle('on',x===z))}};
  const cheer=()=>{if(fills>=6&&!said++){bump($('#host'),'jump');speak(pick(['Ooh, so pretty!','Wow! Beautiful colors!','I love it!']))}};
@@ -1246,7 +1252,8 @@ function paintPage(p){
  svg.addEventListener('pointerdown',e=>{if(pmode!=='crayon'||lock)return;e.preventDefault();try{svg.setPointerCapture(e.pointerId)}catch(_){}
   const hit=document.elementFromPoint(e.clientX,e.clientY),reg=hit&&hit.closest&&hit.closest('[data-c]');const g=document.createElementNS(NS,'g'),path=document.createElementNS(NS,'path');
   let ref;if(reg&&svg.contains(reg)){const cp=document.createElementNS(NS,'clipPath'),id=uid+'_'+(ncp++);cp.setAttribute('id',id);const sh=reg.cloneNode(false);['data-c','id','fill','stroke','transform'].forEach(a=>sh.removeAttribute(a));cp.append(sh);defs.append(cp);
-   if(reg.getAttribute('transform'))g.setAttribute('transform',reg.getAttribute('transform'));g.setAttribute('clip-path',`url(#${id})`);let at=reg;while(at.nextSibling&&at.nextSibling._reg===reg)at=at.nextSibling;g._reg=reg;at.after(g);ref=reg}else{bg.append(g);ref=bg}
+   if(reg.getAttribute('transform'))g.setAttribute('transform',reg.getAttribute('transform'));g.setAttribute('clip-path',`url(#${id})`);let at=reg;while(at.nextSibling&&at.nextSibling._reg===reg)at=at.nextSibling;g._reg=reg;at.after(g);
+   if(!reg._ol){const ol=reg.cloneNode(false);['data-c','id'].forEach(x=>ol.removeAttribute(x));ol.setAttribute('fill','none');ol.setAttribute('pointer-events','none');ol._reg=reg;reg._ol=ol}g.after(reg._ol);ref=reg}else{bg.append(g);ref=bg}
   g.setAttribute('pointer-events','none');path.setAttribute('fill','none');path.setAttribute('stroke',PAL[sel]);path.setAttribute('stroke-width',W[bsz]);path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');g.append(path);
   const p0=local(ref===bg?svg:reg,e.clientX,e.clientY)||[0,0];cur={g,path,ref:ref===bg?svg:reg,d:`M${p0[0]} ${p0[1]}l0 0`,last:p0};path.setAttribute('d',cur.d);tone(500+sel*15,.05,0,'sine',.06)});
  svg.addEventListener('pointermove',e=>{if(!cur)return;const ev=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const v of (ev.length?ev:[e])){const q=local(cur.ref,v.clientX,v.clientY);if(!q)continue;if(Math.hypot(q[0]-cur.last[0],q[1]-cur.last[1])<.7)continue;cur.d+=`L${q[0]} ${q[1]}`;cur.last=q}cur.path.setAttribute('d',cur.d)});
@@ -1271,7 +1278,7 @@ function doodle(){
  const snap=()=>{hist.push(x.getImageData(0,0,c.width,c.height));if(hist.length>12)hist.shift()};
  bindPal(o,i=>{sel=i;if(mode!=='pen'&&mode!=='stamp')setMode('pen')});
  const setMode=m=>{mode=m;o.querySelectorAll('.tl[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===m));o.querySelector('.stamps').classList.toggle('show',m==='stamp')};
- o.querySelector('.tools').onclick=e=>{const b=e.target.closest('.tl');if(!b)return;sfx.pop();if(b.dataset.m){setMode(b.dataset.m);speak({pen:'Pen',rainbow:'Rainbow pen!',stamp:'Stickers! Tap to stamp.'}[b.dataset.m])}else{size=+b.dataset.s;o.querySelectorAll('.szb').forEach(z=>z.classList.toggle('on',z===b))}};
+ o.querySelector('.tools').onclick=e=>{const b=e.target.closest('.tl');if(!b)return;sfx.pop();if(b.dataset.m){setMode(b.dataset.m)}else{size=+b.dataset.s;o.querySelectorAll('.szb').forEach(z=>z.classList.toggle('on',z===b))}};
  o.querySelector('.stamps').onclick=e=>{const b=e.target.closest('.stp');if(!b)return;sfx.pop();stamp=+b.dataset.t;o.querySelectorAll('.stp').forEach(z=>z.classList.toggle('on',z===b))};
  let last=null,down=false;const P=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
  c.onpointerdown=e=>{e.preventDefault();c.setPointerCapture(e.pointerId);snap();const p=P(e);
@@ -1409,7 +1416,7 @@ function sorterRound(){
  const next=()=>{if(tk!==gTok)return;if(!queue.length){rec('sorter',ks.join(','),wrongs===0);win('All the shapes are in! Great sorting!',2800);return}
   cur=queue.shift();o.innerHTML=`<div class="piece in" data-k="${cur}" style="color:${cols[ks.indexOf(cur)]}">${shapeSVG(cur,cols[ks.indexOf(cur)])}</div><div class="pq">${queue.map(k=>`<span>${shapeSVG(k,cols[ks.indexOf(k)])}</span>`).join('')}</div>`;say(cur);bind(o.querySelector('.piece'))};
  const tryHole=(h,pc)=>{if(!h||lock)return false;if(h.dataset.k===cur){const r=h.getBoundingClientRect(),q=pc.getBoundingClientRect();pc.style.transition='transform .35s ease-in, opacity .35s';pc.style.transform=`translate(${r.left+r.width/2-(q.left+q.width/2)+(pc._dx||0)}px,${r.top+r.height/2-(q.top+q.height/2)+(pc._dy||0)}px) scale(.55)`;pc.style.opacity='0';
-   setTimeout(()=>{if(tk!==gTok)return;h.classList.add('full');h.innerHTML=shapeSVG(cur,cols[ks.indexOf(cur)]);burstEl(h,10);tone(420+(cnt-queue.length)*90,.14,0,'sine',.2);if(queue.length)speak(pick(['In it goes!','Plop!','It fits!']));next()},360);return true}
+   setTimeout(()=>{if(tk!==gTok)return;h.classList.add('full');h.innerHTML=shapeSVG(cur,cols[ks.indexOf(cur)]);burstEl(h,10);tone(420+(cnt-queue.length)*90,.14,0,'sine',.2);next()},360);return true}
   wrongs++;sfx.boop();bump(h,'nope');speak(`That's the ${h.dataset.k} hole. Find the ${cur} hole!`);armHint(hint);return false};
  const back=pc=>{pc.style.transition='transform .3s cubic-bezier(.3,1.6,.5,1)';pc.style.transform='';pc._dx=pc._dy=0};
  const bind=pc=>{let sx=0,sy=0,drag=false;
@@ -1461,7 +1468,7 @@ function sizesRound(){const o=$('#opts'),tk=gTok,cnt=AGE()==='little'||lv()<4?3:
  o.className='sizes';o.innerHTML=order.map(i=>`<button class="szi" data-i="${i}" aria-label="${a.name} size ${i+1}"><span style="width:${sz[i]*100}%">${a.art()}</span></button>`).join('');
  o.onclick=e=>{const b=e.target.closest('.szi');if(!b||lock||b.classList.contains('used'))return;const i=+b.dataset.i;
   if(i===nextI){b.classList.add('used');const slot=$('#target .srow').children[i];slot.innerHTML=`<i style="width:${sz[i]*100}%">${a.art()}</i>`;bump(slot,'zpin');tone(330+i*110,.14,0,'sine',.2);nextI++;
-   if(nextI===cnt){rec('sizes',a.name,wrongs===0);win(cnt===3?'Small, bigger, biggest!':'From the smallest to the biggest!',2600)}else speak(['Smallest!','Bigger!','Even bigger!'][Math.min(nextI-1,2)])}
+   if(nextI===cnt){rec('sizes',a.name,wrongs===0);win(cnt===3?'Small, bigger, biggest!':'From the smallest to the biggest!',2600)}}
   else{wrongs++;bump(b,'nope');sfx.boop();speak(nextI?'Find the next bigger one.':'Find the smallest one first.');armHint(hint)}};
  const hint=()=>{const b=o.querySelector(`.szi[data-i="${nextI}"]`);b&&bump(b,'hint')};armHint(hint)}
 
@@ -1648,7 +1655,7 @@ const ES={animal:{cat:'gato',dog:'perro',pig:'cerdo',cow:'vaca',duck:'pato',frog
  num:['cero','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve','veinte'],
  shape:{circle:'círculo',square:'cuadrado',triangle:'triángulo',star:'estrella',heart:'corazón',diamond:'rombo',oval:'óvalo',rectangle:'rectángulo'},
  feel:{happy:'feliz',sad:'triste',angry:'enojado',surprised:'sorprendido',sleepy:'con sueño',scared:'asustado',silly:'chistoso'},
- body:{eyes:'los ojos',nose:'la nariz',mouth:'la boca',ears:'las orejas',hands:'las manos',feet:'los pies',tummy:'la panza',tail:'la cola'},
+ body:{eyes:'los ojos',nose:'la nariz',mouth:'la boca',ears:'las orejas',hands:'las manos',feet:'los pies',tummy:'la panza',tail:'la cola',hair:'el pelo',arms:'los brazos',cheeks:'los cachetes',eyebrows:'las cejas'},
  veh:{v_car:'carro',v_bus:'autobús',v_train:'tren',v_truck:'camión',v_fire:'camión de bomberos',v_plane:'avión',v_boat:'barco',v_bike:'bicicleta',v_tractor:'tractor'},
  day:{Sunday:'domingo',Monday:'lunes',Tuesday:'martes',Wednesday:'miércoles',Thursday:'jueves',Friday:'viernes',Saturday:'sábado'}};
 function esFor(m,k){if(!S.set.es||k==null)return null;k=String(k);const id=k.replace(/^b_/,'');
@@ -1878,7 +1885,7 @@ function traceRound(){
  else{g=pick(easy?[...'LTIOCEFHV']:[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']);kind='letter'}
  const nm=kind==='num'?NUMW2[+g]:g;
  const prog=kind==='name'?`<div class="nprog">${[...kid].map((ch,i)=>`<span class="${i<nameIdx?'dn':i===nameIdx?'cur':''}">${i?ch.toLowerCase():ch.toUpperCase()}</span>`).join('')}</div>`:'';
- $('#target').innerHTML=`${prog}<div id="tracebox"><canvas id="tg"></canvas><canvas id="ti"></canvas><button id="tclear" aria-label="Clear">Clear</button><button id="tpick" aria-label="Pick something else">Pick</button></div>`;
+ $('#target').innerHTML=`${prog}<div id="tracebox"><canvas id="tg"></canvas><canvas id="ti"></canvas><button id="tclear" aria-label="Clear">Clear</button><button id="tpick" aria-label="Pick something else">Pick</button><button id="tdone" hidden aria-label="Done">Done ✓</button></div>`;
  if(kind==='shape')setSay(`Trace the <b style="background:var(--sun)">${g}</b>!`,`Trace the ${g} with your finger!`);
  else if(kind==='name')setSay(`Trace the letter <b style="background:var(--sun)">${g}</b>!`,nameIdx===0?`Let's write your name, ${kid}! Trace the letter ${g}.`:`Now trace the letter ${g}.`);
  else setSay(`Trace the ${kind==='num'?'number':'letter'} <b style="background:var(--sun)">${g}</b>!`,`Trace the ${kind==='num'?'number '+nm:'letter '+g} with your finger!`);
@@ -1890,22 +1897,33 @@ function traceRound(){
  const paint=()=>{gx.clearRect(0,0,PX,PX);
   if(kind==='shape'){const p=new Path2D(TSHAPES[g]);gx.save();gx.translate(PX*.06,PX*.06);gx.scale(PX*.88/100,PX*.88/100);gx.lineJoin=gx.lineCap='round';gx.lineWidth=12;gx.strokeStyle='#dfe7f5';gx.stroke(p);gx.restore()}
   else{gx.font=`700 ${PX*(g.length>1?.6:.78)}px Fredoka, "Trebuchet MS", sans-serif`;gx.textAlign='center';gx.textBaseline='middle';gx.fillStyle='#dfe7f5';gx.fillText(g,PX/2,PX*.54)}
-  const d=gx.getImageData(0,0,PX,PX).data,step=Math.round(7*dpr);pts=[];for(let y=0;y<PX;y+=step)for(let x=0;x<PX;x+=step)if(d[(y*PX+x)*4+3]>128)pts.push(y*PX+x);
+  const d=gx.getImageData(0,0,PX,PX).data,N=120,sc=PX/N,dt=new Float32Array(N*N);
+  /* distance from each spot inside the letter to its edge: finds the middle of every stroke and how thick the strokes are */
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const px=Math.min(PX-1,Math.floor(x*sc+sc/2)),py=Math.min(PX-1,Math.floor(y*sc+sc/2));dt[y*N+x]=d[(py*PX+px)*4+3]>128?1e6:0}
+  const rel=(i,j,w)=>{if(dt[j]+w<dt[i])dt[i]=dt[j]+w};
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x;if(!dt[i])continue;if(x>0)rel(i,i-1,1);else dt[i]=Math.min(dt[i],1);if(y>0){rel(i,i-N,1);if(x>0)rel(i,i-N-1,1.414);if(x<N-1)rel(i,i-N+1,1.414)}else dt[i]=Math.min(dt[i],1)}
+  for(let y=N-1;y>=0;y--)for(let x=N-1;x>=0;x--){const i=y*N+x;if(!dt[i])continue;if(x<N-1)rel(i,i+1,1);else dt[i]=Math.min(dt[i],1);if(y<N-1){rel(i,i+N,1);if(x<N-1)rel(i,i+N+1,1.414);if(x>0)rel(i,i+N-1,1.414)}else dt[i]=Math.min(dt[i],1)}
+  let mx=0;for(let i=0;i<N*N;i++)if(dt[i]>mx)mx=dt[i];
+  ix.lineWidth=Math.max(PX*.1,Math.min(PX*.2,mx*2*sc*1.02));
+  pts=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++){const v=dt[y*N+x];if(v>=Math.max(1,mx*.6))pts.push(Math.floor(y*sc+sc/2)*PX+Math.floor(x*sc+sc/2))}
   gx.setLineDash([10*dpr,8*dpr]);gx.lineWidth=3*dpr;gx.strokeStyle='#8f9dbb';
   if(kind==='shape'){gx.save();gx.translate(PX*.06,PX*.06);gx.scale(PX*.88/100,PX*.88/100);gx.lineWidth=.8;gx.setLineDash([2.4,2]);gx.stroke(new Path2D(TSHAPES[g]));gx.restore()}else gx.strokeText(g,PX/2,PX*.54);gx.setLineDash([])};
  fontsOk=fontsOk||Promise.race([document.fonts?document.fonts.load(`700 100px Fredoka`):Promise.resolve(),new Promise(r=>setTimeout(r,900))]);
  fontsOk.then(paint);
- ix.lineCap=ix.lineJoin='round';ix.lineWidth=PX*.11;ix.strokeStyle=col;
+ ix.lineCap=ix.lineJoin='round';ix.lineWidth=ix.lineWidth>1?ix.lineWidth:PX*.11;ix.strokeStyle=col;
  const P=e=>{const r=ti.getBoundingClientRect();return[(e.clientX-r.left)/r.width*PX,(e.clientY-r.top)/r.height*PX]};
- const check=()=>{if(done||!pts.length)return;const d=ix.getImageData(0,0,PX,PX).data;let hit=0;for(const i of pts)if(d[i*4+3]>0)hit++;
-  if(hit/pts.length>=.62){done=true;drawing=false;burstEl(box,14);
+ const finish=()=>{if(done)return;done=true;drawing=false;$('#tdone').hidden=true;burstEl(box,14);
    if(kind==='name'&&nameIdx<kid.length-1){lock=true;sfx.yay();bump($('#host'),'jump');const tk=gTok;speak(`${g}!`,voiceHost,undefined,()=>{if(tk!==gTok||screen!=='game')return;nameIdx++;lock=false;round()});return}
    if(kind==='name'){rec('trace','name',true);nameIdx=0;win(`You wrote your name, ${kid}! ${[...kid].join(', ')}. ${kid}!`,3200);return}
-   rec('trace',g,wrongs===0);win(kind==='shape'?`A ${g}! You traced a ${g}!`:`${g}! You traced ${kind==='num'?nm:'the letter '+g}!`,2600)}};
- ti.onpointerdown=e=>{if(done||lock)return;e.preventDefault();ti.setPointerCapture(e.pointerId);drawing=true;last=P(e);ix.beginPath();ix.arc(last[0],last[1],ix.lineWidth/2,0,7);ix.fillStyle=col;ix.fill();armHint(()=>bump(box,'hint'))};
+   rec('trace',g,wrongs===0);win(kind==='shape'?`A ${g}! You traced a ${g}!`:`${g}! You traced ${kind==='num'?nm:'the letter '+g}!`,2600)};
+ /* finishes on its own only when almost all of it is traced; lifting a finger never ends it. A Done button appears once most of it is traced. */
+ const check=()=>{if(done||!pts.length)return;const d=ix.getImageData(0,0,PX,PX).data;let hit=0;for(const i of pts)if(d[i*4+3]>0)hit++;const f=hit/pts.length;
+  if(f>=.85){finish();return}if(f>=.55&&$('#tdone').hidden){$('#tdone').hidden=false;bump($('#tdone'),'zpin')}};
+ $('#tdone').onclick=e=>{e.stopPropagation();sfx.pop();finish()};
+ ti.onpointerdown=e=>{if(done||lock)return;e.preventDefault();try{ti.setPointerCapture(e.pointerId)}catch(_){}drawing=true;last=P(e);ix.beginPath();ix.arc(last[0],last[1],ix.lineWidth/2,0,7);ix.fillStyle=col;ix.fill();clearTimeout(hintT)};
  ti.onpointermove=e=>{if(!drawing)return;const p=P(e);ix.beginPath();ix.moveTo(last[0],last[1]);ix.lineTo(p[0],p[1]);ix.stroke();last=p;if(++chk%8===0)check()};
- ti.onpointerup=ti.onpointercancel=()=>{if(!drawing)return;drawing=false;check()};
- $('#tclear').onclick=()=>{sfx.pop();ix.clearRect(0,0,PX,PX);wrongs++};
+ ti.onpointerup=ti.onpointercancel=()=>{if(!drawing)return;drawing=false;setTimeout(check,50)};
+ $('#tclear').onclick=()=>{sfx.pop();ix.clearRect(0,0,PX,PX);$('#tdone').hidden=true;wrongs++};
  $('#tpick').onclick=()=>{sfx.pop();traceCat=null;round()};
  armHint(()=>bump(box,'hint'));
 }
@@ -2372,13 +2390,14 @@ function renderWorlds(){
  $('#wdots').innerHTML=WORLDS.map((w,i)=>`<button class="wd" data-i="${i}" style="--d:${w.dot}" aria-label="${esc(w.name)}"></button>`).join('');
  requestAnimationFrame(()=>goWorld(S.prog.world||0,false));
 }
+const wSaid=new Set();
 function goWorld(i,smooth=true){i=Math.max(0,Math.min(WORLDS.length-1,i));const pg=$('#worlds').children[i];if(!pg)return;const sc=$('#worlds');
  sc.scrollTo({left:pg.offsetLeft-(sc.clientWidth-pg.clientWidth)/2,behavior:smooth?'smooth':'auto'});setDots(i)}
 function setDots(i){curW=i;document.querySelectorAll('#wdots .wd').forEach((d,k)=>d.classList.toggle('on',k===i))}
 $('#worlds').addEventListener('scroll',()=>{clearTimeout(wTimer);wTimer=setTimeout(()=>{const sc=$('#worlds'),mid=sc.scrollLeft+sc.clientWidth/2;let best=0,bd=1e9;
  [...sc.children].forEach((p,i)=>{const d=Math.abs(p.offsetLeft+p.clientWidth/2-mid);if(d<bd){bd=d;best=i}});
  setDots(best);if(S.prog.world!==best){S.prog.world=best;save()}
- if(screen==='home'&&gestured&&!sleeping&&wSpoke!==best){wSpoke=best;const w=WORLDS[best],h=w.host;bump(h?hB():hA(),'jump');
+ if(screen==='home'&&gestured&&!sleeping&&wSpoke!==best&&!wSaid.has(best)){wSpoke=best;wSaid.add(best);const w=WORLDS[best],h=w.host;bump(h?hB():hA(),'jump');
   speak(isOpen(w)?w.say:`${w.name}. Earn ${w.need-(S.prog.stars||0)} more stars to open it!`,h,h?hB():hA())}},180)},{passive:true});
 $('#wdots').onclick=e=>{const d=e.target.closest('.wd');if(d){sfx.pop();goWorld(+d.dataset.i)}};
 $('#wprev').onclick=()=>{sfx.pop();goWorld(curW-1)};$('#wnext').onclick=()=>{sfx.pop();goWorld(curW+1)};
@@ -2427,7 +2446,7 @@ function newPlayer(first,editId){
  $('#npAv').innerHTML=BUILTIN.map(a=>`<button class="npv${a.id===av?' on':''}" data-v="${a.id}" aria-label="${esc(a.name)}">${a.art()}</button>`).join('');
  if(!p)speak(first?"Hi! Let's make your player. What's your name, and how old are you?":"Let's make a new player!",1,null);
 }
-$('#npAges').onclick=e=>{const b=e.target.closest('.npa');if(!b)return;sfx.pop();document.querySelectorAll('.npa').forEach(x=>x.classList.toggle('on',x===b));speak(AGES[b.dataset.a].label+'!',0,null)};
+$('#npAges').onclick=e=>{const b=e.target.closest('.npa');if(!b)return;sfx.pop();document.querySelectorAll('.npa').forEach(x=>x.classList.toggle('on',x===b));};
 $('#npAv').onclick=e=>{const b=e.target.closest('.npv');if(!b)return;sfx.pop();document.querySelectorAll('.npv').forEach(x=>x.classList.toggle('on',x===b));bump(b,'yay');const a=BUILTIN.find(x=>x.id===b.dataset.v);speak(`The ${a.name}! ${a.sound}`,0,null)};
 $('#npGo').onclick=()=>{
  const name=$('#npName').value.trim().slice(0,16),age=document.querySelector('.npa.on')?.dataset.a||'little',av=document.querySelector('.npv.on')?.dataset.v||'cat';
@@ -2515,10 +2534,10 @@ function dressRound(){const o=$('#opts');clearTimeout(hintT);const W=(S.prog.wea
   const cur=W[dressHost];o.className='learn dress';o.innerHTML=Object.entries(WEAR).filter(([k,w])=>!w.season||w.season===SEASON).map(([k,w])=>{const own=wearOwned(k),on=cur[w.slot]===k||(w.slot==='hat'&&cur.hat===undefined&&k==='santa'&&SEASON==='winter');
    return `<button class="lc wi2${own?'':' locked'}${on?' on':''}" data-k="${k}" aria-label="${esc(w.n)}">${SV(w.slot==='hat'?w.f(50,70):w.slot==='neck'?w.f(50,45):w.f([[35,50],[65,50]]))}${own?`<small>${esc(w.n)}</small>`:`<small>⭐ ${w.at}</small>`}</button>`}).join('')};
  setSay('Dress up time!','Dress up time! Tap a hat, glasses, or something for the neck.',dressHost==='h1'?0:1);render();
- $('#target').onclick=e=>{const b=e.target.closest('.dtabs .ab');if(!b)return;sfx.pop();dressHost=b.dataset.h;W[dressHost]=W[dressHost]||{};render();speak(dressHost==='h1'?"Dress me up! Ooh ooh!":"Hoo. Make me look dapper.",dressHost==='h1'?0:1,$('#dressme'))};
+ $('#target').onclick=e=>{const b=e.target.closest('.dtabs .ab');if(!b)return;sfx.pop();dressHost=b.dataset.h;W[dressHost]=W[dressHost]||{};render()};
  o.onclick=e=>{const b=e.target.closest('.wi2');if(!b)return;const k=b.dataset.k,w=WEAR[k];if(!wearOwned(k)){sfx.boop();speak(`Earn ${w.at-(S.prog.stars||0)} more stars to unlock the ${w.n.toLowerCase()}!`,1,null);return}
   const cur=W[dressHost],on=cur[w.slot]===k||(w.slot==='hat'&&cur.hat===undefined&&k==='santa'&&SEASON==='winter');cur[w.slot]=on?null:k;save();sfx.pop();render();bump($('#dressme'),'tgin');burstEl($('#dressme'),10);
-  if(!on)speak(pick(dressHost==='h1'?['Ooh! I look so cool!','Ha ha! I love it!','Fancy monkey!']:['Very distinguished.','Hoo. Quite stylish.','I like it very much.']),dressHost==='h1'?0:1,$('#dressme'))};
+  if(!on&&Math.random()<.3)speak(pick(dressHost==='h1'?['Ooh! I look so cool!','Ha ha! I love it!','Fancy monkey!']:['Very distinguished.','Hoo. Quite stylish.','I like it very much.']),dressHost==='h1'?0:1,$('#dressme'))};
 }
 
 /* ---------- grown-ups ---------- */
@@ -2537,9 +2556,9 @@ $('#sMusic').onchange=e=>{S.set.music=e.target.checked;save();musIcon();S.set.mu
 $('#musBtn').onclick=()=>{S.set.music=!S.set.music;save();musIcon();S.set.music?musicStart():musicStop();sfx.pop()};
 $('#resetP').onclick=e=>{const b=e.target;if(b.textContent!=='Tap again to reset'){b.textContent='Tap again to reset';setTimeout(()=>b.textContent='Reset stickers and progress',3000);return}S.prog=normProg({});save();meter();renderProgress();b.textContent='Progress reset'};
 $('#clearArt').onclick=e=>{const b=e.target;if(b.textContent!=='Tap again to clear'){b.textContent='Tap again to clear';setTimeout(()=>b.textContent='Clear art gallery',3000);return}try{localStorage.removeItem(artKey())}catch(x){}b.textContent='Gallery cleared'};
-$('#bookBtn').onclick=()=>{sfx.pop();bookTab='st';document.querySelectorAll('.btabs .ab[data-t]').forEach(x=>x.classList.toggle('done',x.dataset.t==='st'));renderBook();show('book');speak('Look at all your stickers!',0,null)};
+$('#bookBtn').onclick=()=>{sfx.pop();bookTab='st';document.querySelectorAll('.btabs .ab[data-t]').forEach(x=>x.classList.toggle('done',x.dataset.t==='st'));renderBook();show('book')};
 $('#bookHome').onclick=()=>{sfx.pop();goHome()};
-document.querySelector('.btabs').onclick=e=>{const b=e.target.closest('.ab');if(!b)return;sfx.pop();if(b.id==='toDress'){startGame('dress');return}bookTab=b.dataset.t;document.querySelectorAll('.btabs .ab[data-t]').forEach(x=>x.classList.toggle('done',x===b));renderBook();speak(bookTab==='tr'?'Look at your trophies!':'Look at all your stickers!',0,null)};
+document.querySelector('.btabs').onclick=e=>{const b=e.target.closest('.ab');if(!b)return;sfx.pop();if(b.id==='toDress'){startGame('dress');return}bookTab=b.dataset.t;document.querySelectorAll('.btabs .ab[data-t]').forEach(x=>x.classList.toggle('done',x===b));renderBook()};
 $('#bookG').onclick=e=>{const b=e.target.closest('.stk');if(!b)return;const x=STICKERS[b.dataset.i];if(b.classList.contains('no')){sfx.boop();speak('Not yet! Keep playing to earn it.',1,null)}else{sfx.pop();bump(b,'yay');speak(x.sound?`The ${x.name}! ${x.sound}`:`The ${x.name}!`,0,null)}};
 
 document.addEventListener('contextmenu',e=>{if(screen!=='grown')e.preventDefault()});
