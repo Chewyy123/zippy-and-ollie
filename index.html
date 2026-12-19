@@ -123,6 +123,7 @@ svg g{transform-box:view-box}
 .theend{font-size:clamp(40px,11vw,72px);font-weight:700;color:#fff;background:#ff6b5b;padding:6px 26px;border-radius:22px;box-shadow:0 6px 0 #c9443a;white-space:nowrap;animation:zpin .5s}
 .esw{font-size:clamp(34px,9vw,56px);font-weight:700;color:#b33a1c;margin-left:12px}#target:has(.esw){flex-direction:row;align-items:center;gap:6px}.esl{display:inline-block;background:#ffe0d1;color:#a8321c;border-radius:10px;padding:0 8px;margin-left:4px;font-size:.85em}
 #meter.held{position:relative}#meter.held::after{content:'🎁';position:absolute;right:-8px;top:-10px;font-size:20px;animation:gwig 2.4s ease-in-out infinite}
+@media (min-width:700px) and (min-height:700px){#target .big{width:min(34vw,24dvh,290px)}#target .row{--iw:min(150px,16vw)!important}}
 @keyframes zpin{0%{transform:scale(.4)}70%{transform:scale(1.12)}100%{transform:scale(1)}}.zpin{animation:zpin .4s}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -217,7 +218,7 @@ h1 small{display:block;font-size:.42em;font-weight:600;color:var(--muted)}
 .xhit{animation:xh .25s ease-out}@keyframes xh{40%{transform:scaleY(.92) translateY(4px);filter:brightness(1.25)}}
 #opts.band{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:12px}
 
-.card.txt.sm{font-size:calc(var(--w) * .3)}.card.txt.wd{font-size:calc(var(--w) * .17);word-break:break-word;line-height:1.05;padding:4px}
+.card.txt.sm{font-size:calc(var(--w) * .3)}.card.txt.lw{font-size:min(calc(var(--w) * .3),calc(var(--w) * 1.5 / var(--n,6)));line-height:1.08;padding:8px;text-align:center;overflow-wrap:normal;hyphens:none}
 .mathq{display:flex;flex-direction:column;align-items:center;gap:8px}.eq{font-size:clamp(40px,11vw,72px);font-weight:700;background:var(--card);border-radius:24px;padding:4px 24px;box-shadow:var(--sh);line-height:1.2}.eq .q{display:inline-block;min-width:1.2em;text-align:center;color:#ff6b5b}.eq .q.got{color:#2f9c42;animation:tgk .45s}
 .bn{display:flex;align-items:center;justify-content:center;gap:8px}.bn .plus{font-size:34px;font-weight:700}.mgrp{display:grid;grid-template-columns:repeat(var(--cols),min(8.5vw,5.5dvh,40px));gap:3px;background:var(--card);border-radius:16px;padding:6px;box-shadow:0 4px 0 rgba(0,0,0,.08)}.mgrp svg{width:100%;height:auto;display:block}.bn .gone{opacity:.3;position:relative}.bn .gone::after{content:"";position:absolute;left:10%;right:10%;top:50%;height:4px;background:#f2545b;transform:rotate(-30deg);border-radius:2px}
 .grp{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;width:100%;align-content:center}.grp i{display:block}.grp svg{width:100%;height:auto}
@@ -942,7 +943,11 @@ function startGame(m){mode=m;titleOn=false;traceCat=null;clearTimeout(idleT);sti
 let gTok=0;
 function beginGame(m){sceneTok++;gTok++;gameBg(m);mode=m;rounds=0;streak=0;miss=0;meter();show('game');$('#lp').hidden=true;if(wantLearn(m))learnPhase();else round()}
 function setSay(html,text,h){voiceHost=h??(mode==='body'?1:rounds%2);$('#host').innerHTML=draw(S.hosts[voiceHost]);$('#host').className=S.hosts[voiceHost].anim;$('#say').innerHTML=html;bump($('#say'),'sayin');const tg=$('#target').firstElementChild;tg&&bump(tg,'tgin');sayText=text;speak(text)}
-$('#talk').onclick=()=>{if(sayText){sfx.pop();bump($('#host'),'jump');speak(sayText)}};
+let talkReps=0,talkAt=0;
+$('#talk').onclick=()=>{if(!sayText)return;const now=Date.now();bump($('#host'),'jump');
+ /* repeat the instruction at most twice per round, never while already talking; after that he just wiggles */
+ if(talkReps>=2||now-talkAt<4000||speechSynthesis.speaking){tone(660+rnd(4)*80,.08,0,'sine',.08);act($('#host'),'cheer',900);return}
+ talkReps++;talkAt=now;sfx.pop();speak(sayText)};
 const big=h=>`<div class="big">${h}</div>`;
 function fitCards(o,n){const cs=getComputedStyle(o),W=o.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),H=o.clientHeight-parseFloat(cs.paddingBottom)-parseFloat(cs.paddingTop)-6,g=16;let best=0;
  for(let c=1;c<=n;c++){const r=Math.ceil(n/c),z=Math.min((W-g*(c-1))/c,(H-g*(r-1))/r);if(z>best)best=z}
@@ -1037,7 +1042,8 @@ let heldR=[];
 function showHeld(){if(!heldR.length)return false;const L=heldR;heldR=[];$('#meter')?.classList.remove('held');rewardQ.push(...L.slice(1));setTimeout(()=>{if(screen==='home')showReward(L[0],()=>{})},450);return true}
 function adapt(w=wrongs){if(!S.set.auto)return;const L=S.prog.lvl,mx=['count','number','memory','math','more','read','spell','clock','odd','sounds','next','money','story','sentence','sort'].includes(mode)?5:4,cur=L[mode]||AGES[AGE()].base;
  if(w===0){miss=0;if(++streak>=3){streak=0;if(cur<mx){L[mode]=cur+1;save()}}}else{streak=0;if(w>=2&&++miss>=2){miss=0;if(cur>2&&cur>AGES[AGE()].base-1){L[mode]=cur-1;save()}}}}
-function armHint(fn){clearTimeout(hintT);let n=0;const go=()=>{if(screen!=='game'||lock)return;n++;speak(sayText);if(n>=2&&fn)fn();hintT=setTimeout(go,15000)};hintT=setTimeout(go,15000)}
+/* when a child pauses: say the instruction once more after 15s, then only gentle visual hints (no more talking) */
+function armHint(fn){clearTimeout(hintT);let n=0;const go=()=>{if(screen!=='game'||lock)return;n++;if(n===1)speak(sayText);else if(fn)fn();else bump($('#host'),'jump');if(n<5)hintT=setTimeout(go,n===1?12000:20000)};hintT=setTimeout(go,15000)}
 function win(text,delay,zline,w=wrongs){
  lock=true;clearTimeout(hintT);{const g=dayRec().g;g[mode]=(g[mode]||0)+1}sfx.yay();confetti();bump($('#host'),'jump');act($('#host'),'cheer',1800);adapt(w);const r=addStar();
  const es=winES;winES=null;const tk=gTok,pr=()=>speak(praise(text),undefined,undefined,es?()=>{if(screen==='game'&&tk===gTok){$('#say').insertAdjacentHTML('beforeend',` <span class="esl">Spanish: <b>${esc(es)}</b></span>`);speakES(es)}}:undefined);
@@ -1061,7 +1067,7 @@ function renderBook(){
  $('#bookG').innerHTML=STICKERS.map((x,i)=>`<button class="stk${have.has(x.id)?'':' no'}" data-i="${i}" aria-label="${have.has(x.id)?esc(x.name):'Not yet'}">${x.art()}</button>`).join('');
 }
 function round(){
- lock=false;wrongs=0;clearTimeout(hintT);$('#target').onclick=null;sayWord='';esWord='';winES=null;const P=pool(),o=$('#opts');o.className='';o.innerHTML='';o.onclick=null;rounds++;$('#lp').hidden=true;
+ lock=false;wrongs=0;clearTimeout(hintT);$('#target').onclick=null;talkReps=0;sayWord='';esWord='';winES=null;const P=pool(),o=$('#opts');o.className='';o.innerHTML='';o.onclick=null;rounds++;$('#lp').hidden=true;
  if(mode==='memory')return memory(P);
  if(mode==='trace')return traceCat?traceRound():tracePicker();
  if(mode==='paint')return paintPicker();
@@ -1081,7 +1087,7 @@ function round(){
  const R=build(P);
  $('#target').innerHTML=R.target;setSay(R.html,R.text);if(R.esSay){esWord=R.esSay;const tk=gTok;setTimeout(()=>{if(tk===gTok&&screen==='game')speakES(R.esSay,$('#host'))},900)}
  o.style.setProperty('--w',sizeFor(R.ch.length));
- o.innerHTML=R.ch.map((c,i)=>c.txt!=null?`<button class="card txt in${c.sm?' sm':''}${c.cls?' '+c.cls:''}" data-i="${i}" style="background:${c.bg};animation-delay:${i*70}ms" aria-label="${esc(c.label)}">${esc(c.txt)}</button>`:`<button class="card in" data-i="${i}" style="animation-delay:${i*70}ms" aria-label="${esc(c.label)}">${c.html}</button>`).join('');
+ o.innerHTML=R.ch.map((c,i)=>c.txt!=null?`<button class="card txt in${c.sm?' sm':''}${c.cls?' '+c.cls:(String(c.txt).length>4&&/[a-z]/i.test(c.txt)?' lw':'')}" data-i="${i}" style="background:${c.bg};animation-delay:${i*70}ms;--n:${(t=>{const w=t.split(/\s+/),L=Math.max(...w.map(x=>x.length));return Math.max(L,Math.ceil(t.length/2.4),4)})(String(c.txt))}" aria-label="${esc(c.label)}">${esc(c.txt)}</button>`:`<button class="card in" data-i="${i}" style="animation-delay:${i*70}ms" aria-label="${esc(c.label)}">${c.html}</button>`).join('');
  fitCards(o,R.ch.length);
  const hint=()=>{const b=o.children[R.ch.findIndex(c=>c.key===R.ans)];b&&bump(b,'hint')};
  o.onclick=e=>{
@@ -1455,7 +1461,7 @@ function buildP3(P,n){
   const others=shuffle(DAYS.filter(d=>d!==ans)).slice(0,Math.min(n,3)-1),cs=shuffle(Object.keys(COLORS)),si=DAYS.indexOf(ans);
   return{target:`<div class="week">${DAYS.map((d,k)=>`<span class="${k===si?'q':''}" data-d="${d}">${k===si?'?':d.slice(0,3)}</span>`).join('')}</div>`,html:q,text:say,ans,
    after:()=>{const q=$('#target .week .q');if(q){q.textContent=ans.slice(0,3);q.classList.add('got')}},
-   ch:shuffle([ans,...others]).map((k,i)=>({key:k,txt:k,bg:COLORS[cs[i]],label:k,cls:'wd'})),right:`${ans}! ${DAYS.join(', ')}. Seven days in a week!`,wrong:k=>`Not ${k}. Look at the week. Count along.`}}
+   ch:shuffle([ans,...others]).map((k,i)=>({key:k,txt:k,bg:COLORS[cs[i]],label:k,cls:'lw'})),right:`${ans}! ${DAYS.join(', ')}. Seven days in a week!`,wrong:k=>`Not ${k}. Look at the week. Count along.`}}
  if(mode==='rhyme'){const fam=pick(RHY),[w,ans]=shuffle(fam.slice()).slice(0,2),others=shuffle(RHY.filter(f=>f!==fam)).slice(0,Math.min(n,3)-1).map(f=>pick(f));
   return{target:big2(PIC[w]()),html:`What rhymes with <b style="background:var(--sun)">${w}</b>?`,text:`What rhymes with ${w}? ${w}...`,ans,
    ch:shuffle([ans,...others]).map(k=>({key:k,html:PIC[k](),label:k})),right:`${cap(w)}, ${ans}! They rhyme!`,wrong:k=>`${cap(w)}, ${k}. Hmm, those don't rhyme. Listen: ${w}.`}}
@@ -1595,16 +1601,16 @@ function buildP4(P,n){const L=lv(),cs=shuffle(Object.keys(COLORS)),numCh=(ans,ne
    ch:shuffle([...opts]).map((k,i)=>({key:k,txt:k,bg:COLORS[cs[i]],label:k,sm:true})),right:`It's ${say}!`,wrong:k=>{const[a,b]=k.split(':').map(Number),w=tw(a,b);return mstep<30?`Not ${w}. Count by fives around the clock with the long hand.`:`Not ${w}. The short hand points to the hour.`}}}
  if(mode==='sight'){const pool=L>=5?SIGHT:SIGHT.slice(0,14),set=pick(pool),ans=set[0];sayWord=ans;const ch=[ans,...shuffle(set.slice(1)).slice(0,Math.min(n,4)-1)];
   return{target:`<button class="sayw" aria-label="Hear the word again">🔊</button>`,html:'Tap 🔊 to hear the word, then find it!',text:`Find the word: ${ans}. ${ans}.`,ans,fx:()=>speak(ans),
-   ch:shuffle(ch).map((k,i)=>({key:k,txt:k,bg:COLORS[cs[i]],label:k,cls:'wd'})),right:`${cap(ans)}! You read it!`,wrong:k=>`That word says ${k}. Find ${ans}.`}}
+   ch:shuffle(ch).map((k,i)=>({key:k,txt:k,bg:COLORS[cs[i]],label:k,cls:'lw'})),right:`${cap(ans)}! You read it!`,wrong:k=>`That word says ${k}. Find ${ans}.`}}
  if(mode==='rstory'){const[t,q,ans,o]=pick(STORIES),ch=shuffle([ans,...o]).slice(0,4);if(!ch.includes(ans))ch[0]=ans;
   return{target:`<div class="story">${esc(t)}</div>`,html:`<b>${esc(q)}</b>`,text:`Read the story. Then answer. ${q}`,ans,
-   ch:shuffle(ch).map((k,i)=>({key:k,txt:k,bg:COLORS[cs[i]],label:k,cls:'wd'})),right:`Yes! ${cap(ans)}. Great reading!`,wrong:k=>`Read it again. ${q}`}}
+   ch:shuffle(ch).map((k,i)=>({key:k,txt:k,bg:COLORS[cs[i]],label:k,cls:'lw'})),right:`Yes! ${cap(ans)}. Great reading!`,wrong:k=>`Read it again. ${q}`}}
  if(mode==='cycle'){const[name,ks,ws]=pick(CYCLES),miss=rnd(4),ans=ks[miss],others=shuffle(CYCLES.filter(c=>c[0]!==name).flatMap(c=>c[1])).slice(0,Math.min(n,3)-1);
   return{target:`<div class="rtn cyc">${ks.map((k,i)=>(i===miss?'<span class="q">?</span>':`<span class="cin" style="animation-delay:${i*120}ms">${STAGE[k]()}</span>`)+(i<3?'<i>➜</i>':'')).join('')}</div>`,html:`The ${name} life cycle. What is missing?`,text:`This is how a ${name} grows. What is missing?`,ans,
    after:()=>{const q=$('#target .cyc .q');if(q){q.innerHTML=STAGE[ans]();q.classList.add('got')}},
    ch:shuffle([ans,...others]).map(k=>({key:k,html:STAGE[k](),label:k})),right:`${ws.map(cap).join(', then ')}. That's how a ${name} grows!`,wrong:k=>`That one is from a different life cycle. Look at the ${name}.`}}
  if(mode==='geo'){if(L>=4&&Math.random()<.5){const ks=Object.keys(CONT),ans=pick(ks),others=shuffle(ks.filter(k=>k!==ans)).slice(0,Math.min(n,4)-1);
-   return{target:`<div class="wmap">${worldMap(ans)}</div>`,html:'Which continent is orange?',text:'Which continent is orange?',ans,ch:shuffle([ans,...others]).map((k,i)=>({key:k,txt:k,bg:COLORS[cs[i]],label:k,cls:'wd'})),right:`${ans}! There are seven continents.`,wrong:k=>`Not ${k}. Look at where the orange land is on the map.`}}
+   return{target:`<div class="wmap">${worldMap(ans)}</div>`,html:'Which continent is orange?',text:'Which continent is orange?',ans,ch:shuffle([ans,...others]).map((k,i)=>({key:k,txt:k,bg:COLORS[cs[i]],label:k,cls:'lw'})),right:`${ans}! There are seven continents.`,wrong:k=>`Not ${k}. Look at where the orange land is on the map.`}}
   const[an2,art,hab]=pick(HAB_AN),others=shuffle(Object.keys(HAB).filter(h=>h!==hab)).slice(0,Math.min(n,3)-1);
   return{target:big2(art()),html:`Where does the ${an2} live?`,text:`Where does the ${an2} live?`,ans:hab,ch:shuffle([hab,...others]).map(k=>({key:k,html:HAB[k][1](),label:HAB[k][0]})),right:`The ${an2} lives in ${HAB[hab][0]}!`,wrong:k=>`Hmm, would a ${an2} live in ${HAB[k][0]}?`}}
  return null}
