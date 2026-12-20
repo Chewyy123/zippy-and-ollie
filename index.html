@@ -1410,16 +1410,21 @@ function buildP2(P,n){
  if(mode==='where'){const obj=Math.random()<.5?'table':'box',all=Object.keys(WHERE).filter(k=>k.endsWith(obj)),ks=shuffle(all).slice(0,Math.min(n,3)),ans=pick(ks),pos=ans.replace(' the '+obj,'');
   return{target:'',html:`Find the bear <b style="background:var(--sun)">${esc(pos)}</b> the ${obj}!`,text:`Where is the bear? Find the bear ${ans}!`,ans,
    ch:ks.map(k=>({key:k,html:WHERE[k](),label:'Bear '+k})),right:`Yes! The bear is ${ans}!`,wrong:k=>`That bear is ${k}. Find ${ans}!`}}
- if(mode==='routine'){const R=pick(ROUTINES),L=lv(),show=Math.min(R.steps.length-1,1+rnd(Math.min(R.steps.length-1,L>=4?3:2))),ans=R.steps[show],seen=R.steps.slice(0,show);
+ if(mode==='routine'){const L=lv(),maxS=L>=4?9:2;
+  /* go through every question once (shuffled) before any repeats, never the same one twice in a row */
+  const all=ROUTINES.flatMap((r,ri)=>r.steps.slice(1).map((_,k)=>[ri,k+1]).filter(([,sh])=>sh<=maxS)).map(x=>x.join(':'));
+  routineBag=routineBag.filter(x=>all.includes(x));if(!routineBag.length){const recent=routineLast.split('|');routineBag=shuffle(all.slice());if(routineBag.length>4)routineBag.sort((x,y)=>recent.includes(x)-recent.includes(y))}
+  const q=routineBag.shift();routineLast=[q,...routineLast.split('|').filter(Boolean)].slice(0,3).join('|');const[ri,show]=q.split(':').map(Number),R=ROUTINES[ri],ans=R.steps[show],seen=R.steps.slice(0,show);
   const others=shuffle(Object.keys(RPIC).filter(k=>!R.steps.includes(k)&&!(R.avoid||[]).includes(k))).slice(0,Math.max(1,Math.min(n,3)-1));
   return{target:`<div class="rtn">${seen.map((k,i)=>`<span class="cin" style="animation-delay:${i*120}ms">${RPIC[k][0]()}</span><i>➜</i>`).join('')}<span class="q">?</span></div>`,html:`${esc(R.name)}: what comes next?`,text:`${R.name}. First, ${seen.map(k=>RPIC[k][1]).join(', then ')}. What comes next?`,ans,
    after:()=>{const q=$('#target .rtn .q');if(q){q.innerHTML=RPIC[ans][0]();q.classList.add('got')}},
    ch:shuffle([ans,...others]).map(k=>({key:k,html:RPIC[k][0](),label:RPIC[k][1]})),right:`Yes! Next we ${RPIC[ans][1]}! ${R.end}`,wrong:k=>`Hmm, we ${RPIC[k][1]} at a different time. What comes after ${RPIC[seen[seen.length-1]][1]}?`}}
  return null}
+let routineBag=[],routineLast='';
 const RPIC={tub:[PIC.tub,'take a bath'],pajamas:[PIC.pajamas,'put on pajamas'],teeth:[PIC.teeth,'brush our teeth'],book:[PIC.book,'read a story'],sleep:[PIC.sleep,'go to sleep'],
  wake:[PIC.wake,'wake up'],breakfast:[PIC.breakfast,'eat breakfast'],shoes:[PIC.shoes,'put on our shoes'],
- dirty:[PIC.dirty,'see dirty hands'],tap:[PIC.tap,'turn on the water'],soap:[PIC.soap,'scrub with soap'],towel:[PIC.towel,'dry with a towel']};
-const ROUTINES=[{name:'Bedtime',steps:['tub','pajamas','teeth','book','sleep'],avoid:['towel','soap','tap','dirty'],end:'Night night!'},{name:'Good morning',steps:['wake','breakfast','teeth','shoes'],avoid:['tap','soap','towel','dirty'],end:'Ready for the day!'},{name:'Wash your hands',steps:['dirty','tap','soap','towel'],avoid:['tub'],end:'Squeaky clean!'}];
+ dirty:[PIC.dirty,'see dirty hands'],sock:[PIC.sock,'put on our socks'],coat:[PIC.coat,'put on our coat'],tap:[PIC.tap,'turn on the water'],soap:[PIC.soap,'scrub with soap'],towel:[PIC.towel,'dry with a towel']};
+const ROUTINES=[{name:'Bedtime',steps:['tub','pajamas','teeth','book','sleep'],avoid:['towel','soap','tap','dirty','sock'],end:'Night night!'},{name:'Good morning',steps:['wake','breakfast','teeth','shoes'],avoid:['tap','soap','towel','dirty','tub','sock','coat'],end:'Ready for the day!'},{name:'Going outside',steps:['sock','shoes','coat'],avoid:['wake','breakfast','teeth','tap','soap','towel','dirty'],end:'Let\'s go play outside!'},{name:'Wash your hands',steps:['dirty','tap','soap','towel'],avoid:['tub','breakfast'],end:'Squeaky clean!'}];
 
 /* ---------- Shape sorter (drag) ---------- */
 function sorterRound(){
