@@ -957,7 +957,11 @@ const big=h=>`<div class="big">${h}</div>`;
 function fitCards(o,n){const cs=getComputedStyle(o),W=o.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),H=o.clientHeight-parseFloat(cs.paddingBottom)-parseFloat(cs.paddingTop)-6,g=16;let best=0;
  for(let c=1;c<=n;c++){const r=Math.ceil(n/c),z=Math.min((W-g*(c-1))/c,(H-g*(r-1))/r);if(z>best)best=z}
  if(best>40)o.style.setProperty('--w',Math.floor(Math.min(best,innerWidth<600?230:270))+'px')}
-addEventListener('resize',()=>{$('#page')?._fit?.();$('#opts')?._fit?.();const o=$('#opts');if(screen==='game'&&o.querySelector('.card'))fitCards(o,o.querySelectorAll('.card').length)});
+const refit=()=>{$('#page')?._fit?.();$('#opts')?._fit?.();const o=$('#opts');if(screen==='game'&&o.querySelector('.card'))fitCards(o,o.querySelectorAll('.card').length)};
+/* iPad Safari reports the new size a moment after turning, so measure again shortly after, and whenever the play area changes size */
+let refitT=[];const refitSoon=()=>{refit();refitT.forEach(clearTimeout);refitT=[150,450,900].map(t=>setTimeout(refit,t))};
+addEventListener('resize',refitSoon);addEventListener('orientationchange',refitSoon);try{window.screen.orientation?.addEventListener?.('change',refitSoon)}catch(e){}
+try{let lastSz='';new ResizeObserver(()=>{const o=$('#opts'),k=o.clientWidth+'x'+o.clientHeight;if(k!==lastSz){lastSz=k;requestAnimationFrame(refit)}}).observe($('#opts'))}catch(e){}
 const sizeFor=n=>({2:'min(40vw,28dvh,230px)',3:'min(29vw,25dvh,210px)'}[n]||'min(40vw,19dvh,190px)');
 
 /* ---------- no repeats: never the same answer twice in a row, never the same question within the last 4 turns ---------- */
